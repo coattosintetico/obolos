@@ -97,11 +97,13 @@ daily allowance = total_budget − fixed spent − extra spent
 ## What the dashboard shows (top to bottom)
 
 - Header: ◂ month ▸, "Today" (when not on the current month), ⚙ budget settings.
-- ⚙ panel: Total for the viewed month, "Only for <month>" checkbox (per-month override vs default), "Use defaults"
-  (removes the override), live preview of the resulting daily allowance.
-- **Top card, current month**: big pace number (green/red), "€/day left for the remaining N days" (or "No day-to-day
-  budget left"), the formula line `601 € daily = 2000 € total − 567 € fixed − 831 € extra`, then three tiles:
-  daily (X of allowance), fixed, extra.
+- ⚙ panel: two fields, "Every month" (default total) and "<Month> <year>" (that month's own total; empty = use the
+  default, shown as placeholder). Save writes both. Live preview of the resulting daily allowance. (A checkbox
+  switching one field between default and override was rejected as confusing.)
+- **Top card, current month**: big pace number (green/red, labelled "under/over daily budget"), "€/day left for the
+  remaining N days" (or "No day-to-day budget left"), the small muted formula line
+  `601 € daily = 2000 € total − 567 € fixed − 831 € extra` with "X € left of / over the N € budget" (total −
+  everything spent) below it in the same style, then three tiles: daily (X of allowance), fixed, extra.
 - **Top card, closed month**: how far under/over the total budget the month ended, total spent, one stacked bar
   (daily purple / fixed grey / extra orange) with a mark at the budget, and the same three tiles.
 - Fixed and extra tiles are toggle buttons opening a list of that kind for the month (one panel open at a time).

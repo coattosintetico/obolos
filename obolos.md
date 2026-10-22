@@ -237,11 +237,13 @@ function hero(s) {
   if (!s.isCurrent && !s.isPast) return `<div class="card hero"><div class="muted">This month hasn't started yet.</div></div>`;
   if (s.isPast) return closedHero(s);
   const good = s.balance >= 0;
-  const label = good ? "under pace as of today" : "over pace as of today";
+  const label = good ? "under daily budget" : "over daily budget";
   const left = s.allowance - s.spent;
-  const sub =
+  const monthLeft = s.budget.total_budget - s.total; // same as `left`: fixed and extra are already out of the allowance
+  const total = `${monthLeft >= 0 ? `${eur(monthLeft)} left of` : `${eur(-monthLeft)} over`} the ${eur(s.budget.total_budget)} budget`;
+  const perDay =
     left <= 0
-      ? `<b>No day-to-day budget left</b> (${eur(-left)} over)`
+      ? `<b>No day-to-day budget left</b>`
       : s.remainingDays > 0
         ? `<b>${eur(left / s.remainingDays, 2)}</b>/day left for the remaining ${s.remainingDays} days`
         : "Last day of the month!";
@@ -249,8 +251,8 @@ function hero(s) {
   return `<div class="card hero ${good ? "good" : "bad"}">
     <div class="big">${good ? "+" : ""}${eur(s.balance)}</div>
     <div class="label">${label}</div>
-    <div class="sub">${sub}</div>
-    <div class="muted small formula">${formula}${ymKey(s.y, s.m) in config.months ? " · custom budget this month" : ""}</div>
+    <div class="sub">${perDay}</div>
+    <div class="muted small formula">${formula}${ymKey(s.y, s.m) in config.months ? " · custom budget this month" : ""}<br>${total}</div>
     ${kindTiles(s).html}
   </div>`;
 }
@@ -277,30 +279,38 @@ function categories(s) {
     .join("")}</div>`;
 }
 
+// Two fields per value: the default for every month, and this month's own (empty = use the default)
 function settings() {
   if (!state.settings) return "";
-  const ym = ymKey(state.y, state.m);
-  const custom = ym in config.months;
-  const b = budgetFor(ym);
-  const field = (k, label) => `<label>${label}<input type="number" inputmode="decimal" step="10" name="${k}" value="${b[k]}"></label>`;
+  const own = config.months[ymKey(state.y, state.m)] ?? {};
+  const input = (name, value, placeholder = "") =>
+    `<input type="number" inputmode="decimal" step="10" name="${name}" value="${value ?? ""}" placeholder="${placeholder}">`;
   return `<div class="card settings">
-    <h4>Budget · ${MONTHS[state.m - 1]} ${state.y}${custom ? " (custom)" : " (default)"}</h4>
-    ${field("total_budget", "Total")}
-    <label>Only for ${MONTHS[state.m - 1]} ${state.y}<input type="checkbox" name="only"${custom ? " checked" : ""}></label>
+    <h4>Total budget</h4>
+    <label>Every month${input("default.total_budget", config.defaults.total_budget)}</label>
+    <label>${MONTHS[state.m - 1]} ${state.y}${input("month.total_budget", own.total_budget, config.defaults.total_budget)}</label>
+    <div class="muted small">Leave ${MONTHS[state.m - 1]} empty to use the default.</div>
     <div class="muted small">Day-to-day this month: <b data-derived></b></div>
-    <div class="buttons">${custom ? `<button data-action="resetmonth">Use defaults</button>` : ""}<button data-action="cancel">Cancel</button><button class="mod-cta" data-action="save">Save</button></div>
+    <div class="buttons"><button data-action="cancel">Cancel</button><button class="mod-cta" data-action="save">Save</button></div>
   </div>`;
 }
 
+// { defaults, month } from the form; month is null when all its fields are empty; NaN marks an invalid value
 function readSettingsForm() {
-  return Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, Number(el.querySelector(`input[name="${k}"]`).value)]));
+  const val = (name) => el.querySelector(`input[name="${name}"]`).value.trim();
+  const num = (v) => (v === "" || +v < 0 ? NaN : +v);
+  const defaults = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, num(val(`default.${k}`))]));
+  const month = Object.fromEntries(Object.keys(DEFAULTS).filter((k) => val(`month.${k}`) !== "").map((k) => [k, num(val(`month.${k}`))]));
+  return { defaults, month: Object.keys(month).length ? month : null };
 }
 
 function updateDerived() {
   const out = el.querySelector("[data-derived]");
   if (!out) return;
-  const c = readSettingsForm();
+  const f = readSettingsForm();
+  const c = { ...f.defaults, ...f.month };
   const allowance = c.total_budget - shown.fixedSpent - shown.extraSpent;
+  if (!Number.isFinite(allowance)) return void (out.textContent = "—");
   out.textContent = `${eur(allowance)} (~${eur(allowance / shown.days, 1)}/day)`;
 }
 
@@ -355,22 +365,14 @@ el.addEventListener("click", async (e) => {
     case "panel": state.panel = state.panel === t.dataset.kind ? null : t.dataset.kind; break;
     case "cancel": state.settings = false; break;
     case "save": {
-      const next = readSettingsForm();
-      if (Object.values(next).some((v) => !Number.isFinite(v) || v < 0)) return;
+      const { defaults, month } = readSettingsForm();
+      if ([...Object.values(defaults), ...Object.values(month ?? {})].some((v) => !Number.isFinite(v))) return;
       const ym = ymKey(state.y, state.m);
-      const only = el.querySelector('input[name="only"]').checked;
       state.settings = false;
-      if (only) await saveConfig(next, ym);
-      else {
-        if (ym in config.months) await saveConfig(null, ym);
-        await saveConfig(next, null);
-      }
+      if (Object.keys(DEFAULTS).some((k) => defaults[k] !== config.defaults[k])) await saveConfig(defaults, null);
+      if (month || ym in config.months) await saveConfig(month, ym);
       break;
     }
-    case "resetmonth":
-      state.settings = false;
-      await saveConfig(null, ymKey(state.y, state.m));
-      break;
   }
   render();
 });
@@ -459,7 +461,8 @@ style.textContent = `
 .obolos .dayname { flex: 1; display: flex; justify-content: space-between; align-items: baseline; padding: 8px 12px; border-radius: 8px;
   background: color-mix(in srgb, var(--interactive-accent) 18%, transparent); border-left: 3px solid var(--interactive-accent); }
 .obolos .settings label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 6px 0; }
-.obolos .settings input { width: 110px; text-align: right; }
+.obolos .settings input { width: 110px; flex: none; text-align: right; }
+.obolos .settings input::placeholder { color: var(--text-faint); }
 .obolos .buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
 `;
 dv.container.prepend(style);
