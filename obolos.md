@@ -240,7 +240,7 @@ function hero(s) {
   const label = good ? "under daily budget" : "over daily budget";
   const left = s.allowance - s.spent;
   const monthLeft = s.budget.total_budget - s.total; // same as `left`: fixed and extra are already out of the allowance
-  const total = `${monthLeft >= 0 ? `${eur(monthLeft)} left of` : `${eur(-monthLeft)} over`} the ${eur(s.budget.total_budget)} budget`;
+  const total = `${monthLeft >= 0 ? `${eur(monthLeft, 2)} left of` : `${eur(-monthLeft, 2)} over`} the ${eur(s.budget.total_budget)} budget`;
   const perDay =
     left <= 0
       ? `<b>No day-to-day budget left</b>`
