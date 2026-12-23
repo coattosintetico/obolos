@@ -104,8 +104,9 @@ daily allowance = total_budget − fixed spent − extra spent
   remaining N days" (or "No day-to-day budget left"), the small muted formula line
   `601 € daily = 2000 € total − 567 € fixed − 831 € extra` with "X € left of / over the N € budget" (total −
   everything spent) below it in the same style, then three tiles: daily (X of allowance), fixed, extra.
-- **Top card, closed month**: how far under/over the total budget the month ended, total spent, one stacked bar
-  (daily purple / fixed grey / extra orange) with a mark at the budget, and the same three tiles.
+- **Top card, closed month**: big "total spent" in plain text color, "Budget: N €" below it in the small muted
+  formula style, one stacked bar (daily purple / fixed grey / extra orange) with a mark at the budget, and the same
+  three tiles. The rest of the page (chart allowance line, by week, ⚙) keeps using that month's budget.
 - Fixed and extra tiles are toggle buttons opening a list of that kind for the month (one panel open at a time).
 - Chart (hand-written SVG): cumulative **daily** spending from 0 vs the straight allowance line, dotted projection,
   red dashed "today" line, faint dotted lines between Sunday and Monday (x labels at the 1st, each Monday, last day).
@@ -121,6 +122,7 @@ daily allowance = total_budget − fixed spent − extra spent
 
 - Fixed + extra as a baseline offset under the daily curve (squashes the daily part).
 - "↑X% vs usual" category comparisons.
+- "X € under/over the budget" headline on closed months (replaced by the total spent).
 - Extras fund (yearly accrual) — the user will revisit how to treat extras.
 - "At this pace" text in the top card (the chart line stays).
 - Per-kind tops / reserved capacity for fixed and extra.

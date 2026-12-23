@@ -217,16 +217,15 @@ function kindTiles(s) {
   return { parts, html: `<div class="tiles">${parts.map(tile).join("")}</div>${panel}` };
 }
 
-// Closed month: how the whole month landed against the total budget, split by kind
+// Closed month: total spent, split by kind; the budget is only a reference, not a verdict
 function closedHero(s) {
   const total = s.budget.total_budget;
-  const diff = total - s.total;
   const { parts, html } = kindTiles(s);
   const max = Math.max(s.total, total);
-  return `<div class="card hero ${diff >= 0 ? "good" : "bad"}">
-    <div class="big">${diff >= 0 ? "+" : ""}${eur(diff)}</div>
-    <div class="label">${diff >= 0 ? "under" : "over"} the ${eur(total)} budget</div>
-    <div class="sub">${eur(s.total)} spent in total</div>
+  return `<div class="card hero">
+    <div class="big">${eur(s.total)}</div>
+    <div class="label closed">total spent</div>
+    <div class="muted small formula">Budget: ${eur(total)}</div>
     <div class="stack">${parts.map((p) => `<div class="seg ${p.k}" style="width:${(p.v / max) * 100}%"></div>`).join("")}
       <div class="budgetmark" style="left:${(total / max) * 100}%"></div></div>
     ${html}
@@ -390,6 +389,7 @@ style.textContent = `
 .obolos .good .big { color: var(--color-green); }
 .obolos .bad .big { color: var(--color-red); }
 .obolos .label { color: var(--text-muted); }
+.obolos .label.closed { margin-bottom: 12px; }
 .obolos .sub { margin: 8px 0 12px; }
 .obolos .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border-top: 1px solid var(--background-modifier-border); padding-top: 10px; }
 .obolos .tile .v { font-weight: 600; }
